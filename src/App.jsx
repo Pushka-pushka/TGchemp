@@ -6,6 +6,7 @@ import { StudentDashboard } from './components/student/StudentDashboard';
 import { InstructorDashboard } from './components/instructor/InstructorDashboard';
 import { useAuth } from './hooks';
 import ChatWidget from './components/layout/ChatWidget/ChatWidget';
+import TestPage from './pages/TestPage';
 
 const theme = createTheme({
   palette: {
@@ -51,6 +52,7 @@ function App() {
           />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/test" element={<TestPage />} />
         </Routes>
         <ChatWidget />
       </BrowserRouter>

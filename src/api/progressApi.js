@@ -10,6 +10,7 @@ const MOCK_PROGRESS = [
     testingScore: null,
     examScore: null,
     lastActivity: '2026-07-29T10:30:00',
+    resultDock:'/Роутеры.docx',
   },
   {
     id: '2',
@@ -22,6 +23,7 @@ const MOCK_PROGRESS = [
     testingScore: 92,
     examScore: null,
     lastActivity: '2026-07-29T14:15:00',
+    resultDock:'/Роутеры.docx',
   },
   {
     id: '3',
@@ -34,6 +36,7 @@ const MOCK_PROGRESS = [
     testingScore: null,
     examScore: null,
     lastActivity: '2026-07-28T16:45:00',
+    resultDock:'/Роутеры.docx',
   },
 ];
 

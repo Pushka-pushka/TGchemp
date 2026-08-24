@@ -1,10 +1,14 @@
+// src/components/scheme/SchemeTrainer.jsx
 import { Box, Paper, Typography } from '@mui/material';
 import TaskHeader from '../Header/TaskHeader';
 import ElementsLibrary from '../Library/ElementsLibrary';
 import SchemeCanvas from '../Canvas/SchemeCanvas';
 import { TaskSector } from './TaskSector';
 
-export function SchemeTrainer({ embedded = true }) {
+export function SchemeTrainer({ embedded = true, schemeId = 1 }) {
+  // Логируем для отладки
+  console.log('🏗️ SchemeTrainer: schemeId =', schemeId, 'embedded =', embedded);
+
   return (
     <Box
       sx={{
@@ -45,7 +49,7 @@ export function SchemeTrainer({ embedded = true }) {
               Сектор 2 — Рабочая область
             </Typography>
           </Paper>
-          <SchemeCanvas height="100%" />
+          <SchemeCanvas schemeId={schemeId} height="100%" />
         </Box>
         <ElementsLibrary />
       </Box>

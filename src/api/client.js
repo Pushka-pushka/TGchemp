@@ -21,17 +21,14 @@ realApiClient.interceptors.response.use(
   }
 );
 
-
-
-
-
 // MOCK-клиент
 const mockClient = {
   get: async (url) => {
     console.log(`📡 MOCK GET: ${url}`);
+    
     if (url === '/types') return mockApi.getTypes();
     if (url === '/groups') return mockApi.getGroups();
-    if (url.startsWith('/schemes/')) {
+    if (url.startsWith('/schemes/') && !url.includes('/objects') && !url.includes('/connections')) {
       const schemeId = parseInt(url.split('/')[2]);
       return mockApi.getSchemeById(schemeId);
     }
@@ -39,32 +36,57 @@ const mockClient = {
       const schemeId = parseInt(url.split('/')[2]);
       return mockApi.getSchemeObjects(schemeId);
     }
+    if (url.startsWith('/schemes/') && url.includes('/connections')) {
+      const schemeId = parseInt(url.split('/')[2]);
+      return mockApi.getSchemeConnections(schemeId);
+    }
+    
     throw new Error(`MOCK: Неизвестный GET запрос: ${url}`);
   },
   
   post: async (url, data) => {
     console.log(`📡 MOCK POST: ${url}`, data);
+    
+    if (url === '/schemes') {
+      return mockApi.createScheme(data);
+    }
     if (url.startsWith('/schemes/') && url.includes('/objects')) {
       const schemeId = parseInt(url.split('/')[2]);
       return mockApi.createSchemeObject(schemeId, data);
     }
     if (url.startsWith('/schemes/') && url.includes('/connections')) {
-      return mockApi.createConnection(data);
+      const schemeId = parseInt(url.split('/')[2]);
+      return mockApi.createConnection(schemeId, data);
     }
+    
     throw new Error(`MOCK: Неизвестный POST запрос: ${url}`);
+  },
+  
+  put: async (url, data) => {
+    console.log(`📡 MOCK PUT: ${url}`, data);
+    
+    if (url.startsWith('/schemes/')) {
+      const schemeId = parseInt(url.split('/')[2]);
+      return mockApi.updateScheme(schemeId, data);
+    }
+    
+    throw new Error(`MOCK: Неизвестный PUT запрос: ${url}`);
   },
   
   patch: async (url, data) => {
     console.log(`📡 MOCK PATCH: ${url}`, data);
+    
     if (url.startsWith('/schemes/objects/')) {
       const objectId = parseInt(url.split('/')[3]);
       return mockApi.updateSchemeObject(objectId, data);
     }
+    
     throw new Error(`MOCK: Неизвестный PATCH запрос: ${url}`);
   },
   
   delete: async (url) => {
     console.log(`📡 MOCK DELETE: ${url}`);
+    
     if (url.startsWith('/schemes/objects/')) {
       const objectId = parseInt(url.split('/')[3]);
       return mockApi.deleteSchemeObject(objectId);
@@ -73,49 +95,15 @@ const mockClient = {
       const connectionId = parseInt(url.split('/')[3]);
       return mockApi.deleteConnection(connectionId);
     }
+    
     throw new Error(`MOCK: Неизвестный DELETE запрос: ${url}`);
   },
-
-
- // ... существующие методы
-  
- post: async (url, data) => {
-  console.log(`📡 MOCK POST: ${url}`, data);
-  
-  if (url === '/schemes') {
-    return mockApi.saveScheme(data);
-  }
-  
-  if (url.startsWith('/schemes/') && url.includes('/objects')) {
-    const schemeId = parseInt(url.split('/')[2]);
-    return mockApi.createSchemeObject(schemeId, data);
-  }
-  
-  // ... остальные обработчики
-},
-
-put: async (url, data) => {
-  console.log(`📡 MOCK PUT: ${url}`, data);
-  if (url.startsWith('/schemes/')) {
-    const schemeId = parseInt(url.split('/')[2]);
-    return mockApi.updateScheme(schemeId, data);
-  }
-  throw new Error(`MOCK: Неизвестный PUT запрос: ${url}`);
-},
-
-
-
-
-
 };
 
 // Экспортируем нужный клиент
 export const apiClient = USE_MOCK ? mockClient : realApiClient;
 
-// Для реального клиента оставляем интерцепторы
 export default apiClient;
-
-
 
 
 // import axios from 'axios';

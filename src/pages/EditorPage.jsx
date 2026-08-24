@@ -23,6 +23,7 @@ const EditorPage = () => {
   return (
     <div className="editor-page">
       <div className="editor-toolbar">
+        
         {/* Здесь могут быть кнопки сохранения, загрузки и т.д. */}
       </div>
       <div className="editor-content">

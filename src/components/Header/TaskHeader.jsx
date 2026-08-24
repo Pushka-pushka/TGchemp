@@ -27,6 +27,7 @@ const TaskHeader = ({ compact = false }) => {
           {taskInfo.description}
         </Typography>
       </Box>
+      
       <Button
         variant="contained"
         onClick={saveScheme}

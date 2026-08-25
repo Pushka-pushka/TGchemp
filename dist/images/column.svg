@@ -1,0 +1,7 @@
+<!-- public/images/column.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150">
+  <rect x="30" y="10" width="40" height="130" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+  <rect x="25" y="15" width="50" height="120" fill="none" stroke="#475569" stroke-width="1"/>
+  <circle cx="50" cy="75" r="10" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <!-- Добавьте больше деталей для колонны -->
+</svg>

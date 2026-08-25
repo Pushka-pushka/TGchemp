@@ -28,7 +28,7 @@ export function ExamModal({ open, onClose }) {
             description: 'Соберите полную измерительную схему с амперметром и вольтметром',
           }}
         >
-          <SchemeTrainer embedded />
+          <SchemeTrainer embedded showSidebar={false} />
         </SchemeProvider>
       </DialogContent>
       <DialogActions>

@@ -5,9 +5,9 @@ import ElementsLibrary from '../Library/ElementsLibrary';
 import SchemeCanvas from '../Canvas/SchemeCanvas';
 import { TaskSector } from './TaskSector';
 
-export function SchemeTrainer({ embedded = true, schemeId = 1 }) {
+export function SchemeTrainer({ embedded = true, schemeId = 1, showSidebar = true }) {
   // Логируем для отладки
-  console.log('🏗️ SchemeTrainer: schemeId =', schemeId, 'embedded =', embedded);
+  console.log('🏗️ SchemeTrainer: schemeId =', schemeId, 'embedded =', embedded, 'showSidebar =', showSidebar);
 
   return (
     <Box
@@ -51,7 +51,7 @@ export function SchemeTrainer({ embedded = true, schemeId = 1 }) {
           </Paper>
           <SchemeCanvas schemeId={schemeId} height="100%" />
         </Box>
-        <ElementsLibrary />
+        {showSidebar && <ElementsLibrary />}
       </Box>
     </Box>
   );

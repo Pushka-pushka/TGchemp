@@ -5,7 +5,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { StudentDashboard } from './components/student/StudentDashboard';
 import { InstructorDashboard } from './components/instructor/InstructorDashboard';
 import { useAuth } from './hooks';
-import ChatWidget from './components/layout/ChatWidget/ChatWidget';
+import ChatWidget from './components/Layout/ChatWidget/ChatWidget';
 import TestPage from './pages/TestPage';
 
 const theme = createTheme({

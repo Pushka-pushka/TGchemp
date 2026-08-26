@@ -12,8 +12,7 @@ import 'reactflow/dist/style.css';
 import CircuitNode from './customNodes/CircuitNode';
 import useSchemeStore from '../../store/schemeStore';
 
-// ✅ 1. ФИКС #002: Выносим nodeTypes ЗА ПРЕДЕЛЫ компонента. 
-// Это самый надежный способ убрать предупреждение React Flow.
+// ✅ ВЫНОСИМ nodeTypes ЗА ПРЕДЕЛЫ КОМПОНЕНТА
 const nodeTypes = {
   circuitComponent: CircuitNode,
 };
@@ -53,17 +52,17 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
         data: {
           ...obj,
           label: obj.custom_name || gInfo?.name || 'Блок',
-          image: gInfo?.image_path, // ✅ 2. ДОБАВЛЕНО: передача пути к картинке
+          image: gInfo?.image_path,
           characteristics: obj.characteristics || gInfo?.characteristics || [],
           ports: obj.ports || gInfo?.ports || [],
         },
-        style: { width: obj.width || 180, height: obj.height || 140 },
+        style: { width: 160, height: 140 },
       };
     });
     setNodes(flowNodes);
   }, [objects, groups, setNodes]);
 
-  // ✅ 3. ФИКС #008: Безопасная синхронизация Edges с проверкой существования портов
+  // Синхронизация Edges с защитой от ошибок
   useEffect(() => {
     if (!connections?.length || !nodes?.length) return;
 
@@ -72,15 +71,13 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
         const sourceNode = nodes.find(n => n.id === String(conn.source_object_id));
         const targetNode = nodes.find(n => n.id === String(conn.target_object_id));
 
-        // Если хотя бы одной ноды нет, связь не рисуем
         if (!sourceNode || !targetNode) return null;
 
-        // Проверяем, что порты действительно существуют в данных нод (защита от ошибок в БД)
         const sourceHasPort = sourceNode.data.ports?.some(p => p.port_id === conn.source_port_id);
         const targetHasPort = targetNode.data.ports?.some(p => p.port_id === conn.target_port_id);
 
         if (!sourceHasPort || !targetHasPort) {
-          console.warn(`[SchemeCanvas] Пропущена связь edge-${conn.connection_id}: порт не найден в ноде.`);
+          console.warn(`[SchemeCanvas] Пропущена связь edge-${conn.connection_id}`);
           return null;
         }
 
@@ -99,7 +96,7 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
           },
         };
       })
-      .filter(Boolean); // Удаляем все null-значения из массива
+      .filter(Boolean);
 
     setEdges(flowEdges);
   }, [connections, nodes, setEdges]);
@@ -107,6 +104,11 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
   const onNodeDragStop = useCallback((_, node) => {
     updateObject?.(Number(node.id), { pos_x: node.position.x, pos_y: node.position.y });
   }, [updateObject]);
+
+  const onNodeClick = useCallback((_, node) => {
+    // Можно добавить дополнительную логику при клике
+    selectObject?.(Number(node.id));
+  }, [selectObject]);
 
   return (
     <div style={{ width: '100%', height, background: '#f8fafc' }}>
@@ -116,9 +118,13 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeDragStop={onNodeDragStop}
-        onNodeClick={(_, node) => selectObject?.(Number(node.id))}
+        onNodeClick={onNodeClick}
         nodeTypes={nodeTypes}
         fitView
+        defaultEdgeOptions={{
+          type: 'smoothstep',
+          animated: true,
+        }}
       >
         <Controls />
         <MiniMap nodeColor="#94a3b8" />

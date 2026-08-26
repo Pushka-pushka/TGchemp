@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import apiClient from '../api/client';
 import { USE_MOCK } from '../config/apiConfig';
-import { mockTypes, mockGroups, mockScheme, mockSchemeObjects, mockConnections } from '../mock/data';
+import { mockTypes, mockGroups } from '../mock/data'; // Убедитесь, что пути верные
 
 const useSchemeStore = create((set, get) => ({
   schemeId: null,
@@ -21,7 +21,6 @@ const useSchemeStore = create((set, get) => ({
   loadTypesAndGroups: async () => {
     set({ isLoading: true, error: null });
     try {
-      // Попытка загрузки с бекенда
       const [typesRes, groupsRes, charsRes, portsRes] = await Promise.allSettled([
         apiClient.get('/types'),
         apiClient.get('/groups'),
@@ -32,47 +31,26 @@ const useSchemeStore = create((set, get) => ({
       let types = [], groups = [], characteristics = [], ports = [];
       let backendAvailable = true;
 
-      // Обработка типов
-      if (typesRes.status === 'fulfilled') {
-        types = typesRes.value.data || [];
-      } else {
-        console.warn('⚠️ Бекенд недоступен для /types, используем MOCK');
-        backendAvailable = false;
-      }
+      if (typesRes.status === 'fulfilled') types = typesRes.value.data || [];
+      else { console.warn('⚠️ Бекенд недоступен для /types'); backendAvailable = false; }
 
-      // Обработка групп
-      if (groupsRes.status === 'fulfilled') {
-        groups = groupsRes.value.data || [];
-      } else {
-        console.warn('⚠️ Бекенд недоступен для /groups, используем MOCK');
-        backendAvailable = false;
-      }
+      if (groupsRes.status === 'fulfilled') groups = groupsRes.value.data || [];
+      else { console.warn('⚠️ Бекенд недоступен для /groups'); backendAvailable = false; }
 
-      // Обработка характеристик
-      if (charsRes.status === 'fulfilled') {
-        characteristics = charsRes.value.data || [];
-      } else {
-        console.warn('⚠️ Бекенд недоступен для /characteristics, используем пустой список');
-      }
+      if (charsRes.status === 'fulfilled') characteristics = charsRes.value.data || [];
+      else { console.warn('⚠️ Бекенд недоступен для /characteristics'); }
 
-      // Обработка портов
-      if (portsRes.status === 'fulfilled') {
-        ports = portsRes.value.data || [];
-      } else {
-        console.warn('⚠️ Бекенд недоступен для /ports, используем пустой список');
-      }
+      if (portsRes.status === 'fulfilled') ports = portsRes.value.data || [];
+      else { console.warn('⚠️ Бекенд недоступен для /ports'); }
 
-      // Если бекенд недоступен, используем MOCK-данные
       if (!backendAvailable || USE_MOCK) {
         console.log('📦 Использование MOCK-данных');
         types = mockTypes;
         groups = mockGroups;
-        // Для MOCK используем заглушки для characteristics и ports
         characteristics = [];
         ports = [];
       }
 
-      // Обогащаем группы характеристиками и портами
       const enrichedGroups = groups.map(group => ({
         ...group,
         ports: ports.filter(p => p.group_id === group.id),
@@ -97,7 +75,6 @@ const useSchemeStore = create((set, get) => ({
       });
     } catch (error) {
       console.error('❌ Ошибка загрузки справочников:', error);
-      // При ошибке используем MOCK-данные
       set({ 
         types: mockTypes, 
         groups: mockGroups,
@@ -116,27 +93,26 @@ const useSchemeStore = create((set, get) => ({
       const response = await apiClient.get(`/schemes/${schemeId}`);
       const schemeData = response.data;
       const groups = get().groups;
-      const characteristics = get().characteristics || [];
-      const ports = get().ports || [];
 
       const enrichedObjects = schemeData.objects.map(obj => {
         const template = groups.find(g => g.id === obj.group_id);
         return {
           ...obj,
+          // Если у объекта нет своих характеристик, берем из шаблона группы
           characteristics: obj.characteristics?.length ? obj.characteristics : (template?.characteristics || []),
           ports: obj.ports?.length ? obj.ports : (template?.ports || []),
         };
       });
 
       set({
-        schemeId: schemeData.scheme_id,
+        schemeId: schemeData.scheme_id || schemeId,
         objects: enrichedObjects,
         connections: schemeData.connections || [],
         isLoading: false
       });
     } catch (error) {
-      console.error('Ошибка загрузки схемы:', error);
-      set({ isLoading: false });
+      console.error('❌ Ошибка загрузки схемы:', error);
+      set({ isLoading: false, error: error.message });
     }
   },
 
@@ -148,32 +124,57 @@ const useSchemeStore = create((set, get) => ({
           obj.object_id === objectId ? { ...obj, ...updateData } : obj
         ),
       }));
-    } catch (error) { console.error(error); }
+    } catch (error) { 
+      console.error('❌ Ошибка обновления объекта:', error); 
+    }
   },
 
-  // Обновление параметра объекта (для полей в узле)
-  updateObjectParameter: async (objectId, parameterName, value) => {
+  // ✅ ИСПРАВЛЕНО: Обновление параметра (характеристики) объекта
+  updateObjectParameter: async (objectId, charDesignation, newValue) => {
+    const state = get();
+    const schemeId = state.schemeId;
+    
+    // 1. Оптимистичное обновление локального стейта (мгновенный отклик UI)
+    set((state) => {
+      const updatedObjects = state.objects.map((obj) => {
+        if (obj.object_id === objectId) {
+          const updatedCharacteristics = (obj.characteristics || []).map((c) => {
+            if (c.designation === charDesignation) {
+              return { ...c, current_value: newValue }; // Обновляем текущее значение
+            }
+            return c;
+          });
+          return { ...obj, characteristics: updatedCharacteristics };
+        }
+        return obj;
+      });
+      return { objects: updatedObjects };
+    });
+
+    // 2. Отправка изменений на бэкенд
     try {
-      const state = get();
-      const obj = state.objects.find(o => o.object_id === objectId);
-      if (!obj) return;
-
-      const updatedParameters = {
-        ...(obj.parameters || {}),
-        [parameterName]: value
-      };
-
+      // ВАРИАНТ А: Если ваш бэкенд принимает обновление массива характеристик целиком
+      const updatedObj = get().objects.find(o => o.object_id === objectId);
+      
       await apiClient.patch(`/schemes/objects/${objectId}`, {
-        parameters: updatedParameters
+        characteristics: updatedObj?.characteristics
       });
 
-      set((state) => ({
-        objects: state.objects.map((o) =>
-          o.object_id === objectId ? { ...o, parameters: updatedParameters } : o
-        ),
-      }));
+      /* 
+      // ВАРИАНТ Б: Если это режим симуляции и нужно отправлять действие (согласно Postman)
+      // await apiClient.post(`/simulation/sessions/current/actions`, {
+      //   target_object_id: objectId,
+      //   target_char_designation: charDesignation, // или char_id, если бэкенд так требует
+      //   value_to_apply: newValue,
+      //   action_type: "SET_VALUE"
+      // });
+      */
+
+      console.log(`✅ Параметр '${charDesignation}' успешно обновлен на бэкенде`);
     } catch (error) { 
-      console.error('Ошибка обновления параметра:', error); 
+      console.error(`❌ Ошибка сохранения параметра '${charDesignation}' на бэкенде:`, error);
+      // Опционально: здесь можно сделать откат (rollback) значения, перезапросив схему
+      // get().loadScheme(schemeId);
     }
   },
 

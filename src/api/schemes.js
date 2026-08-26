@@ -1,5 +1,37 @@
 // src/api/schemes.js
 import apiClient from './client';
+import axios from 'axios';
+
+
+
+//////
+
+// Функция обновления параметра объекта
+export const updateObjectParameterApi = async (schemeId, objectId, charDesignation, value) => {
+  try {
+    // ВАРИАНТ А: Если это прямое обновление объекта в схеме (редактор)
+    const response = await axios.patch(`${API_BASE_URL}/schemes/${schemeId}/objects/${objectId}`, {
+      designation: charDesignation,
+      value: value
+    });
+    
+    // ВАРИАНТ Б: Если это отправка действия в симулятор (согласно вашему PDF отчету)
+    // const response = await axios.post(`${API_BASE_URL}/simulation/sessions/current/actions`, {
+    //   object_id: objectId,
+    //   characteristic: charDesignation,
+    //   value: value
+    // });
+
+    return response.data;
+  } catch (error) {
+    console.error(`Ошибка при обновлении параметра ${charDesignation} для объекта ${objectId}:`, error);
+    throw error;
+  }
+};
+
+
+
+
 
 // ============================================
 // СХЕМЫ (CRUD операции)

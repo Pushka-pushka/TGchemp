@@ -8,7 +8,7 @@ import {
 } from '@mui/material';
 import { useCallback, useState } from 'react';
 import { SchemeProvider } from '../../../store/SchemeContext';
-import { SchemeTrainer } from '../../scheme/SchemeTrainer';
+import { SchemeTrainer } from '../../scheme/SchemeTrainerTraining';
 
 export function TrainingModal({ open, onClose }) {
   const [sessionKey, setSessionKey] = useState(0);

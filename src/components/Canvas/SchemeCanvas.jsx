@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 import ReactFlow, {
   Controls,
   Background,
@@ -11,6 +11,12 @@ import 'reactflow/dist/style.css';
 
 import CircuitNode from './customNodes/CircuitNode';
 import useSchemeStore from '../../store/schemeStore';
+
+// ✅ 1. ФИКС #002: Выносим nodeTypes ЗА ПРЕДЕЛЫ компонента. 
+// Это самый надежный способ убрать предупреждение React Flow.
+const nodeTypes = {
+  circuitComponent: CircuitNode,
+};
 
 const SchemeCanvas = ({ schemeId, height = '700px' }) => {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -25,11 +31,6 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
     updateObject,
     selectObject,
   } = useSchemeStore();
-
-  // ✅ ФИКС #002: Мемоизируем типы нод ВНУТРИ компонента, если вынос не помогает
-  const nodeTypes = useMemo(() => ({
-    circuitComponent: CircuitNode,
-  }), []);
 
   useEffect(() => {
     const init = async () => {
@@ -52,6 +53,7 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
         data: {
           ...obj,
           label: obj.custom_name || gInfo?.name || 'Блок',
+          image: gInfo?.image_path, // ✅ 2. ДОБАВЛЕНО: передача пути к картинке
           characteristics: obj.characteristics || gInfo?.characteristics || [],
           ports: obj.ports || gInfo?.ports || [],
         },
@@ -61,26 +63,43 @@ const SchemeCanvas = ({ schemeId, height = '700px' }) => {
     setNodes(flowNodes);
   }, [objects, groups, setNodes]);
 
-  // ✅ ФИКС #008: Синхронизация Edges
+  // ✅ 3. ФИКС #008: Безопасная синхронизация Edges с проверкой существования портов
   useEffect(() => {
-    // Ждем, пока ноды и соединения будут готовы
     if (!connections?.length || !nodes?.length) return;
 
-    const flowEdges = connections.map((conn) => ({
-      id: `edge-${conn.connection_id}`,
-      source: String(conn.source_object_id),
-      target: String(conn.target_object_id),
-      // Мы используем строгий формат порта
-      sourceHandle: `port-${conn.source_port_id}`,
-      targetHandle: `port-${conn.target_port_id}`,
-      type: 'smoothstep',
-      animated: true,
-      style: { stroke: '#FF0072', strokeWidth: 2.5 },
-      markerEnd: { 
-        type: MarkerType.ArrowClosed, 
-        color: '#FF0072',
-      },
-    }));
+    const flowEdges = connections
+      .map((conn) => {
+        const sourceNode = nodes.find(n => n.id === String(conn.source_object_id));
+        const targetNode = nodes.find(n => n.id === String(conn.target_object_id));
+
+        // Если хотя бы одной ноды нет, связь не рисуем
+        if (!sourceNode || !targetNode) return null;
+
+        // Проверяем, что порты действительно существуют в данных нод (защита от ошибок в БД)
+        const sourceHasPort = sourceNode.data.ports?.some(p => p.port_id === conn.source_port_id);
+        const targetHasPort = targetNode.data.ports?.some(p => p.port_id === conn.target_port_id);
+
+        if (!sourceHasPort || !targetHasPort) {
+          console.warn(`[SchemeCanvas] Пропущена связь edge-${conn.connection_id}: порт не найден в ноде.`);
+          return null;
+        }
+
+        return {
+          id: `edge-${conn.connection_id}`,
+          source: String(conn.source_object_id),
+          target: String(conn.target_object_id),
+          sourceHandle: `port-${conn.source_port_id}`,
+          targetHandle: `port-${conn.target_port_id}`,
+          type: 'smoothstep',
+          animated: true,
+          style: { stroke: '#FF0072', strokeWidth: 2.5 },
+          markerEnd: { 
+            type: MarkerType.ArrowClosed, 
+            color: '#FF0072',
+          },
+        };
+      })
+      .filter(Boolean); // Удаляем все null-значения из массива
 
     setEdges(flowEdges);
   }, [connections, nodes, setEdges]);

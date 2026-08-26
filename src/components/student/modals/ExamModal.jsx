@@ -8,7 +8,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { SchemeProvider } from '../../../store/SchemeContext';
-import { SchemeTrainer } from '../../scheme/SchemeTrainer';
+import { SchemeTrainer } from '../../scheme/SchemeTrainerExam';
 
 export function ExamModal({ open, onClose }) {
   const [sessionKey, setSessionKey] = useState(0);

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-// 🔥 ЖЕСТКО ЗАДАННЫЙ IP ВАШЕГО РАБОТАЮЩЕГО БЕКЕНДА 🔥
+// 🔥 ЖЕСТКО ЗАДАННЫЙ РАБОЧИЙ IP ВАШЕГО БЕКЕНДА 🔥
 const API_BASE_URL = 'http://10.52.68.43:8000/api/v1';
 
 const API = axios.create({
